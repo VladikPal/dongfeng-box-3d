@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 280">
+  <g fill="none" stroke="currentColor" stroke-width="2.0" vector-effect="non-scaling-stroke">
+    <path stroke-dasharray="4 9" opacity=".24" d="M9 214h682M144 42v214m402-214v214"/>
+    <path d="M44 187l12-34q4-16 24-20l77-21 64-47q16-10 42-11l186-2q22 0 43 13l69 48 61 15q18 4 27 24l12 34-12 16-72 5m-56 0H182m-67 0-62-4z"/>
+    <path opacity=".62" d="m173 108 60-42 200-4q18 0 35 8l66 42-15 7-356-3m117-52-7 51m101-53 9 53m46-52 18 53m77 8 9 17 57 7m-464-22-8 68m212-78 6 79m72-79-2 74m-203-52h14m102 0h14m114 2h14"/>
+    <circle cx="146" cy="191" r="34"/><circle cx="146" cy="191" r="22" opacity=".58"/>
+    <circle cx="546" cy="191" r="34"/><circle cx="546" cy="191" r="22" opacity=".58"/>
+    <path opacity=".6" d="M46 243h615m-615-8v16m615-16v16M146 266h400m-400-7v14m400-14v14"/>
+  </g>
+</svg>
