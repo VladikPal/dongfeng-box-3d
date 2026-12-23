@@ -38,17 +38,43 @@
         <div class="poster" id="poster" aria-hidden="true">
           <img class="draft" width="700" height="280" src="./media/profile.svg" alt="">
         </div>
-        <div class="view-state" id="view-state">
-          <p id="view-status" role="status">Схема кузова</p>
-          <button type="button" id="load" hidden>Загрузить 3D</button>
-        </div>
         <p class="stage-note" id="gesture" hidden>Поверните модель мышью или пальцем</p>
+        <div class="zoom cabin-return" id="cabin-return" hidden><button type="button">Снаружи</button></div>
         <div class="zoom" id="zoom" hidden aria-label="Масштаб">
           <button type="button" data-zoom="-1" aria-label="Отдалить">−</button>
           <button type="button" data-zoom="1" aria-label="Приблизить">+</button>
         </div>
       </div>
-      <div class="console">
+      <div class="view-state" id="view-state">
+        <p id="view-status" role="status">Схема кузова</p>
+        <button type="button" id="load" aria-describedby="view-status" hidden>
+          <span id="load-label">Загрузить 3D</span><span id="load-size" aria-hidden="true"></span>
+        </button>
+        <div class="download-meter" id="download-meter" hidden>
+          <progress id="download-progress" aria-labelledby="view-status" max="100"></progress>
+          <span id="download-text" aria-hidden="true"></span>
+        </div>
+      </div>
+      <section id="tour" class="tour" aria-label="Краткий обзор автомобиля" hidden>
+        <div class="tour-intro">
+          <button type="button" id="tour-start">Осмотреть BOX <span aria-hidden="true">↗</span></button>
+          <span class="tour-total" id="tour-total">4 ракурса</span>
+        </div>
+        <div class="tour-panel" hidden>
+          <div class="tour-copy">
+            <span id="tour-count" class="tour-count" aria-hidden="true">01 / 04</span>
+            <div><p id="tour-title" aria-live="polite" aria-atomic="true">Стиль кузова</p><p id="tour-note">Пропорции кузова и контрастная крыша.</p></div>
+          </div>
+          <div class="tour-actions" role="group" aria-label="Управление обзором">
+            <button type="button" id="tour-previous" aria-label="Предыдущий ракурс" disabled>←</button>
+            <button type="button" id="tour-play">Пауза</button>
+            <span class="tour-total" id="tour-manual" hidden>По шагам</span>
+            <button type="button" id="tour-next">Далее →</button>
+            <button type="button" id="tour-exit" aria-label="Закрыть обзор">Закрыть</button>
+          </div>
+        </div>
+      </section>
+      <div class="console" hidden>
         <div class="colors">
           <p class="label">Цвет кузова</p>
           <div class="swatches" id="swatches" role="group" aria-label="Цвет кузова"></div>
@@ -59,7 +85,14 @@
           <button type="button" data-view="face" aria-pressed="false" disabled>Фас</button>
           <button type="button" data-view="side" aria-pressed="false" disabled>Сбоку</button>
           <button type="button" data-view="rear" aria-pressed="false" disabled>Сзади</button>
+          <button type="button" data-view="cabin" aria-pressed="false" aria-controls="scene" hidden disabled>Салон</button>
+          <button type="button" data-view="rear-seats" aria-pressed="false" aria-controls="scene" hidden disabled>Задний ряд</button>
         </div>
+      </div>
+      <div class="quality-row" hidden>
+        <label for="quality-choice" class="label">Детализация</label>
+        <select id="quality-choice" aria-describedby="quality-note"></select>
+        <span id="quality-note"></span>
       </div>
       <p class="sr" id="interaction-status" aria-live="polite"></p>
       <div id="actions" class="details-controls" hidden>
@@ -67,6 +100,11 @@
         <div id="parts" role="group" aria-label="Открываемые элементы"></div>
         <button type="button" id="touch-mode" aria-pressed="false" hidden>Режим жестов</button>
       </div>
+      <details id="windows" class="window-controls" hidden>
+        <summary><span>Стёкла</span><span id="window-count" aria-hidden="true">0 из 4 приоткрыто</span></summary>
+        <div id="window-list" role="group" aria-label="Ручные стеклоподъёмники" aria-describedby="window-note"></div>
+        <p id="window-note">Демонстрационный неполный ход. При открытии двери стекло немного опускается автоматически.</p>
+      </details>
       <noscript><p class="noscript">Для интерактивного 3D нужен JavaScript. Характеристики ниже доступны без него.</p></noscript>
     </div>
   </section>
@@ -97,6 +135,6 @@
     </div>
   </section>
 </main>
-<footer class="site-bottom"><span>BOX<span class="dot">.</span></span><p>Версия 0.9.2 · Независимый проект. Не официальный сайт Dongfeng.</p><a href="#top">Наверх ↑</a></footer>
+<footer class="site-bottom"><span>BOX<span class="dot">.</span></span><p>Версия 0.9.16 · Беларусь · Интерактивный 3D-обзор · Независимый проект. Не официальный сайт Dongfeng.</p><a href="#top">Наверх ↑</a></footer>
 </body>
 </html>
