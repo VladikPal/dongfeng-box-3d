@@ -1,4 +1,4 @@
-import {model} from './config.js?v=0.9.58C';
+import {model} from './config.js?v=0.9.59A';
 import {createTour} from './tour.js';
 import {bindFocusStudio} from './focus-studio.js';
 import {bindControlSections} from './control-sections.js';
@@ -12,7 +12,10 @@ let phase=null,loadingController=null;
 const cancelLoad=$('#cancel-load');
 const drawerView=id=>id==='drawer';
 const loungeView=id=>id==='lounge';
-const interiorView=id=>id==='cabin'||id==='rear-seats'||drawerView(id)||loungeView(id);
+const displayView=id=>id==='display-driver'||id==='display-media';
+const displayName=id=>id==='display-driver'?'Приборная панель':'Центральный дисплей';
+const displayControls=$('#display-controls'),displayPower=$('#display-power'),displayState=$('#display-state');
+const interiorView=id=>displayView(id)||id==='cabin'||id==='rear-seats'||drawerView(id)||loungeView(id);
 const chargeView=id=>id==='charge-port';
 const fixedView=id=>interiorView(id)||chargeView(id);
 const chargeControls=$('#charge-controls'),chargeToggle=$('#charge-toggle'),chargeNote=$('#charge-note'),chargeState=$('#charge-state');
@@ -102,12 +105,12 @@ function selectView(view){
   for(const btn of viewBtns)btn.setAttribute('aria-pressed',String(btn.dataset.view===view));
   if(!studio)return;
   const fixed=fixedView(view);
-  const sceneName=chargeView(view)?'зарядный лючок':drawerView(view)?'пассажирская полка':loungeView(view)?'режим отдыха':view==='rear-seats'?'задний ряд':'салон';
+  const sceneName=displayView(view)?displayName(view).toLowerCase():chargeView(view)?'зарядный лючок':drawerView(view)?'пассажирская полка':loungeView(view)?'режим отдыха':view==='rear-seats'?'задний ряд':'салон';
   sc.setAttribute('aria-label',fixed?'Фиксированный ракурс: '+sceneName+'. Для возврата используйте кнопку «'+(chargeView(view)?'К кузову':'Снаружи')+'».':'Трёхмерный вид автомобиля. Стрелки поворачивают, плюс и минус приближают.');
   zoom.hidden=fixed;cabinReturn.hidden=!fixed;touch.hidden=!isTouch||fixed;
   cabinReturn.querySelector('button').textContent=chargeView(view)?'К кузову':'Снаружи';
   chargeNote.hidden=!chargeView(view);
-  gesture.textContent=chargeView(view)?'Зарядный разъём':drawerView(view)?'Пассажирская полка':loungeView(view)?'Режим отдыха':fixed?(view==='rear-seats'?'Вид на задний ряд':'Вид из салона'):isTouch?(touchOn?'Два пальца меняют масштаб модели':'Смахните для поворота'):'Поверните модель мышью или пальцем';
+  gesture.textContent=displayView(view)?displayName(view):chargeView(view)?'Зарядный разъём':drawerView(view)?'Пассажирская полка':loungeView(view)?'Режим отдыха':fixed?(view==='rear-seats'?'Вид на задний ряд':'Вид из салона'):isTouch?(touchOn?'Два пальца меняют масштаб модели':'Смахните для поворота'):'Поверните модель мышью или пальцем';
   syncMarkerMode();
 }
 const tour=createTour({host:$('#tour'),stage,move:view=>{
@@ -150,6 +153,7 @@ function resetSceneUI(){
   sc.tabIndex=-1;sc.setAttribute('aria-label','Трёхмерный вид автомобиля');sc.classList.remove('ready','direct');stage.classList.remove('dusk');poster.hidden=false;
   visibleMarkers=[];markerToggle.hidden=markerOverlay.hidden=true;
   stage.classList.toggle('has-static-shot',poster.classList.contains('has-photo'));
+  displayControls.hidden=true;
   gesture.hidden=zoom.hidden=cabinReturn.hidden=touch.hidden=$('#actions').hidden=$('#windows').hidden=chargeControls.hidden=chargeNote.hidden=lighting.hidden=lockControls.hidden=wiperControls.hidden=drawerControls.hidden=napControls.hidden=true;
   for(const btn of [...viewBtns,...swatchButtons])btn.disabled=true;
   focusStudio.refresh();
@@ -166,7 +170,7 @@ function contextLost(saved){
 for(const btn of viewBtns)btn.addEventListener('click',()=>{
   if(!studio)return;tour.stop();const next=btn.dataset.view;
   if(interiorView(next)&&activeView===next){leaveCabin();return;}
-  if(studio.look(next)){selectView(next);say('Ракурс: '+btn.textContent);}
+  if(studio.look(next)){selectView(next);say('Ракурс: '+btn.textContent);if(displayView(next))revealLightingStage({full:true});}
 });
 for(const btn of zoom.querySelectorAll('button'))btn.addEventListener('click',()=>{
   if(!studio)return;tour.pause();studio.zoom(Number(btn.dataset.zoom));say(btn.getAttribute('aria-label'));
@@ -213,6 +217,16 @@ chargeToggle.addEventListener('click',()=>{
   // In normal mode bring the canvas into view for the detail panel; make the
   // close-up visible without entering the full-screen mode or reloading.
   revealLightingStage({full:true});
+});
+function syncDisplays(on){
+  displayPower.setAttribute('aria-pressed',String(on));displayPower.textContent=on?'Выключить':'Включить';displayState.textContent=on?'Включены':'Выключены';
+}
+displayPower.addEventListener('click',()=>{
+  if(!studio||displayControls.hidden)return;
+  const next=displayPower.getAttribute('aria-pressed')!=='true';
+  tour.stop();if(!studio.displays(next))return;
+  if(!displayView(activeView)&&activeView!=='cabin'&&studio.look('display-media'))selectView('display-media');
+  syncDisplays(next);say(next?'Дисплеи включены':'Дисплеи выключены');revealLightingStage({full:true});
 });
 function syncDrawer(open,done){
   drawerToggle.setAttribute('aria-pressed',String(open));
@@ -348,6 +362,7 @@ wiperButton.addEventListener('click',()=>{
 });
 function showPartButtons(caps,view){
   const p=$('#parts'),w=$('#window-list');p.replaceChildren();w.replaceChildren();
+  displayControls.hidden=!caps.displays;if(caps.displays)syncDisplays(view.displayPower);
   const charge=caps.parts.find(item=>item.id==='ChargePort');
   chargeControls.hidden=!charge||!caps.detailViews?.includes('charge-port');
   if(!chargeControls.hidden){
@@ -404,7 +419,7 @@ async function openStudio(focusOrigin=null){
   const controller=new AbortController();loadingController=controller;
   loading=true;transfer('connect');sc.setAttribute('aria-busy','true');showQuality();
   try{
-    const {openViewer}=await import('./viewer.js?v=0.9.58C');
+    const {openViewer}=await import('./viewer.js?v=0.9.59A');
     const v=await openViewer({host:sc,stage,signal:controller.signal,config:{...model,glb:model.quality[choice].url},
       initial:{...saved?.viewer,paint:[body,roof]},onMove:()=>{tour.stop();selectView(null);},onProgress:transfer,onMarkers:renderMarkers,
       onWipers:mode=>{refreshWipers();say(mode==='idle'?'Дворники в парковке':mode==='inspect'?'Дворники подняты для статического осмотра':'Разовый взмах');},

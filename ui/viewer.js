@@ -139,6 +139,16 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
     if(poseValid(pose))cabins.set(id,{eye:asset.scene.localToWorld(new T.Vector3(...pose.eye)),
       aim:asset.scene.localToWorld(new T.Vector3(...pose.aim)),hfov:T.MathUtils.degToRad(pose.horizontalFov)});
   }
+  const displayFaces=asset.scene.getObjectByName('Cabin_Display_Faces');
+  const displayReady=displayFaces?.isMesh===true&&poseValid(config.mediaDisplay)&&poseValid(config.driverDisplay);
+  let displayPower=displayReady&&initial.displayPower!==false;
+  if(displayReady){
+    displayFaces.visible=displayPower;
+    for(const [id,pose,minV] of [['display-media',config.mediaDisplay,36],['display-driver',config.driverDisplay,28]]){
+      cabins.set(id,{eye:asset.scene.localToWorld(new T.Vector3(...pose.eye)),aim:asset.scene.localToWorld(new T.Vector3(...pose.aim)),
+        hfov:T.MathUtils.degToRad(pose.horizontalFov),minV});
+    }
+  }
   const hasChargeClip=asset.animations.some(a=>exactName(a.name)==='chargeport'&&a.duration>0&&a.tracks.length);
   if(hasChargeClip&&poseValid(config.chargeCamera,18,70)){
     const pose=config.chargeCamera;
@@ -374,6 +384,8 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
   }
   function setProjection(){
     cam.fov=inCabin&&cabin?T.MathUtils.radToDeg(2*Math.atan(Math.tan(cabin.hfov/2)/cam.aspect)):34;
+    // Keep the entire illuminated face visible on very wide landscape canvases.
+    if(inCabin&&cabin?.minV)cam.fov=Math.max(cabin.minV,cam.fov);
     cam.near=inCabin?.035:.06;cam.updateProjectionMatrix();
   }
   function setCabin(next){
@@ -499,7 +511,7 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
     canvas.remove();renderer.renderLists.dispose();renderer.dispose();
     if(abandonGPU)renderer.forceContextLoss();
   }
-  function snapshot(){return {camera:[yaw,pitch,distance],target:[Y,P,D],inCabin,cabinMode,safeTouch,lightsCurrent,lightsTarget,signalMode:signalClock.mode,brake,ambience,ambienceCurrent,markers,wiperMode,wiperProgress,napPrepared,locked,canLock:canLock(),lockStatus:lockStatus(),pendingDoorOpens:[...pendingDoorOpens],
+  function snapshot(){return {camera:[yaw,pitch,distance],target:[Y,P,D],inCabin,cabinMode,displayPower,safeTouch,lightsCurrent,lightsTarget,signalMode:signalClock.mode,brake,ambience,ambienceCurrent,markers,wiperMode,wiperProgress,napPrepared,locked,canLock:canLock(),lockStatus:lockStatus(),pendingDoorOpens:[...pendingDoorOpens],
       parts:Object.fromEntries([...motions].map(([id,m])=>[id,{value:m.value,target:m.target}]))};}
   // The lost context is abandoned; the poster is honest and retry is manual.
   // Save the logical phase before disposing, rather than reusing the old GPU.
@@ -513,7 +525,7 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
   return {
     dispose,
     snapshot,
-    caps:{interiors:[...cabins.keys()].filter(id=>id!=='charge-port'),detailViews:hasChargeClip&&cabins.has('charge-port')?['charge-port']:[],paint:materialsBody.size>0,parts:[...motions.values()].map(v=>({id:v.id,label:v.label})),lights:materialsLight.size>0,turns:turnsReady,brakes:brakesReady,handles:handlesReady,markers:markerSystem.available,wipers:!!sweepAction,nap:napReady&&motions.has('Nap_Room')},
+    caps:{displays:displayReady,interiors:[...cabins.keys()].filter(id=>id!=='charge-port'),detailViews:hasChargeClip&&cabins.has('charge-port')?['charge-port']:[],paint:materialsBody.size>0,parts:[...motions.values()].map(v=>({id:v.id,label:v.label})),lights:materialsLight.size>0,turns:turnsReady,brakes:brakesReady,handles:handlesReady,markers:markerSystem.available,wipers:!!sweepAction,nap:napReady&&motions.has('Nap_Room')},
     look(name){
       if(cabins.has(name))return setCabin(name);
       if(!Object.hasOwn(angles,name))return false;
@@ -521,6 +533,7 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
       if(leaving){yaw=Y;pitch=P;distance=D;}
       request();return true;
     },
+    displays(on){if(!displayReady)return false;displayPower=on===true;displayFaces.visible=displayPower;request();return true;},
     leaveCabin(){return setCabin(null);},
     zoom(step){if(!inCabin){D=clamp(D-step*.14,.74,1.68);request();}},
     paint(body,roof){

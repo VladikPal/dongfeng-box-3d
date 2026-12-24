@@ -2,8 +2,8 @@
 export const model = Object.freeze({
   ready: true,
   quality: Object.freeze({
-    full: Object.freeze({label:'Полная', bytes:12163444, url:new URL('../media/dongfeng-box.glb?v=0.9.58C', import.meta.url).href}),
-    mobile: Object.freeze({label:'Облегчённая', bytes:8532880, url:new URL('../media/dongfeng-box-mobile.glb?v=0.9.58C', import.meta.url).href})
+    full: Object.freeze({label:'Полная', bytes:12214124, url:new URL('../media/dongfeng-box.glb?v=0.9.59A', import.meta.url).href}),
+    mobile: Object.freeze({label:'Облегчённая', bytes:8583552, url:new URL('../media/dongfeng-box-mobile.glb?v=0.9.59A', import.meta.url).href})
   }),
   poster: new URL('../media/dongfeng-box-studio.webp', import.meta.url).href,
   nose: '+Z',
@@ -13,6 +13,9 @@ export const model = Object.freeze({
   rearCabin: Object.freeze({
     eye:Object.freeze([.001,1.230,-.286]),aim:Object.freeze([0,.833,-.998]),horizontalFov:92.8
   }),
+  // Display detail cameras are composed in the authored car's local metres.
+  mediaDisplay: Object.freeze({eye:[.010,1.049,.235],aim:[-.033,.992,.590],horizontalFov:62}),
+  driverDisplay: Object.freeze({eye:[.365,1.014,.435],aim:[.405,.960,.655],horizontalFov:60}),
   chargeCamera: Object.freeze({
     eye:Object.freeze([-2.25,1.12,.76]),aim:Object.freeze([-.85,.79,1.128]),horizontalFov:36
   }),

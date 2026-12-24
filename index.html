@@ -7,9 +7,9 @@
   <meta name="description" content="Независимый проект о Dongfeng BOX: интерактивная 3D-модель, габариты и характеристики версии для Беларуси.">
   <title>Dongfeng BOX · Интерактивный обзор</title>
   <link rel="icon" href="./media/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./ui/style.css">
+  <link rel="stylesheet" href="./ui/style.css?v=0.9.59A">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
-  <script type="module" src="./ui/main.js?v=0.9.58C"></script>
+  <script type="module" src="./ui/main.js?v=0.9.59A"></script>
 </head>
 <body>
 <a class="skip" href="#studio">К интерактивной модели</a>
@@ -143,7 +143,14 @@
           <button type="button" data-view="rear-seats" aria-pressed="false" aria-controls="scene" hidden disabled>Задний ряд</button>
           <button type="button" data-view="drawer" aria-pressed="false" aria-controls="scene" hidden disabled>Ящик</button>
           <button type="button" data-view="lounge" aria-pressed="false" aria-controls="scene" hidden disabled>Лаунж</button>
+          <button type="button" data-view="display-driver" aria-pressed="false" aria-controls="scene" hidden disabled>Приборы</button>
+          <button type="button" data-view="display-media" aria-pressed="false" aria-controls="scene" hidden disabled>Мультимедиа</button>
         </div>
+      <section class="display-controls drawer-controls" aria-label="Дисплеи салона" id="display-controls" hidden>
+        <div class="drawer-row"><div class="drawer-title"><span class="label">Дисплеи</span><span id="display-state">Включены</span></div>
+          <button type="button" id="display-power" aria-label="Питание дисплеев" aria-pressed="true" aria-controls="scene" aria-describedby="display-note">Выключить</button></div>
+        <p class="drawer-note" id="display-note">Центральный экран 12,8″ и приборная панель. Графика демонстрационная, не заводской интерфейс. <a href="https://dongfeng.by/box/">Dongfeng Беларусь</a>.</p>
+      </section>
       <section id="drawer-controls" class="drawer-controls" aria-label="Выдвижной ящик" hidden>
         <div class="drawer-row">
           <div class="drawer-title"><span class="label">Выдвижной ящик</span><span id="drawer-state">Закрыт</span></div>
@@ -227,7 +234,7 @@
     </div>
   </section>
 </main>
-<footer class="site-bottom"><span>BOX<span class="dot">.</span></span><p>Версия 0.9.58C (preview) · Беларусь · Интерактивный 3D-обзор · Независимый проект. Не официальный сайт Dongfeng.</p><a href="#top">Наверх ↑</a></footer>
+<footer class="site-bottom"><span>BOX<span class="dot">.</span></span><p>Версия 0.9.59A · Беларусь · Интерактивный 3D-обзор · Независимый проект. Не официальный сайт Dongfeng.</p><a href="#top">Наверх ↑</a></footer>
 <dialog class="focus-dialog" id="focus-dialog" aria-label="Развёрнутый 3D-обзор Dongfeng BOX"></dialog>
 </body>
 </html>
