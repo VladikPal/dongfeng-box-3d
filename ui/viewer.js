@@ -369,7 +369,7 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
     markerSystem.update(markers,steady,poseKey);
   }
   function request(){
-    if(!losing&&!document.hidden&&isVisible&&!raf){raf=requestAnimationFrame(render);}
+    if(!losing&&pageActive&&!document.hidden&&isVisible&&!raf){raf=requestAnimationFrame(render);}
   }
   function setProjection(){
     cam.fov=inCabin&&cabin?T.MathUtils.radToDeg(2*Math.atan(Math.tan(cabin.hfov/2)/cam.aspect)):34;
@@ -401,7 +401,7 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
   }
   function render(time){
     raf=0;
-    if(losing||!isVisible||document.hidden){last=0;return;}
+    if(losing||!pageActive||!isVisible||document.hidden){last=0;return;}
     const dt=last?Math.min((time-last)/1000,.5):.016;
     last=time;
     const smooth=reduce.matches?1:1-Math.exp(-dt*12);
@@ -429,12 +429,16 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
     else last=0;
   }
   const rs=new ResizeObserver(resize);rs.observe(host);resize();
-  const vis=new IntersectionObserver(els=>{
-    isVisible=els[0].isIntersecting;last=0;syncSignalClock();
-    if(isVisible) request();else {markerSystem.hide();if(raf){cancelAnimationFrame(raf);raf=0;}}
-  });vis.observe(stage);
-  const wake=()=>{last=0;syncSignalClock();request();};bind(document,'visibilitychange',wake);
-  bind(window,'pagehide',()=>{pageActive=false;syncSignalClock();});
+  // Pause the whole scene lifecycle, not just the signal clock. A hidden
+  // document or pagehide must not consume a queued frame or advance a pose.
+  const wake=()=>{
+    last=0;syncSignalClock();
+    if(pageActive&&isVisible&&!document.hidden){request();}
+    else {markerSystem.hide();if(raf){cancelAnimationFrame(raf);raf=0;}}
+  };
+  const vis=new IntersectionObserver(els=>{isVisible=els[0].isIntersecting;wake();});vis.observe(stage);
+  bind(document,'visibilitychange',wake);
+  bind(window,'pagehide',()=>{pageActive=false;wake();});
   bind(window,'pageshow',()=>{pageActive=true;wake();});
   bind(reduce,'change',()=>{if(reduce.matches&&wiperMode==='sweeping')parkWipers();wake();});
   syncSignalClock();
@@ -494,14 +498,20 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
     canvas.remove();renderer.renderLists.dispose();renderer.dispose();
     if(abandonGPU)renderer.forceContextLoss();
   }
-  bind(canvas,'webglcontextlost',()=>{dispose(false);onLost();});
+  function snapshot(){return {camera:[yaw,pitch,distance],target:[Y,P,D],inCabin,cabinMode,safeTouch,lightsCurrent,lightsTarget,signalMode:signalClock.mode,brake,ambience,ambienceCurrent,markers,wiperMode,wiperProgress,napPrepared,locked,canLock:canLock(),lockStatus:lockStatus(),pendingDoorOpens:[...pendingDoorOpens],
+      parts:Object.fromEntries([...motions].map(([id,m])=>[id,{value:m.value,target:m.target}]))};}
+  // The lost context is abandoned; the poster is honest and retry is manual.
+  // Save the logical phase before disposing, rather than reusing the old GPU.
+  bind(canvas,'webglcontextlost',()=>{
+    if(losing)return;
+    const saved=snapshot();dispose(false);onLost(saved);
+  });
   // Render once before removing the poster, preventing a blank first frame.
   if(raf)cancelAnimationFrame(raf);
   render(performance.now());
   return {
     dispose,
-    snapshot(){return {camera:[yaw,pitch,distance],target:[Y,P,D],inCabin,cabinMode,safeTouch,lightsCurrent,lightsTarget,signalMode:signalClock.mode,brake,ambience,ambienceCurrent,markers,wiperMode,wiperProgress,napPrepared,locked,canLock:canLock(),lockStatus:lockStatus(),pendingDoorOpens:[...pendingDoorOpens],
-      parts:Object.fromEntries([...motions].map(([id,m])=>[id,{value:m.value,target:m.target}]))};},
+    snapshot,
     caps:{interiors:[...cabins.keys()].filter(id=>id!=='charge-port'),detailViews:hasChargeClip&&cabins.has('charge-port')?['charge-port']:[],paint:materialsBody.size>0,parts:[...motions.values()].map(v=>({id:v.id,label:v.label})),lights:materialsLight.size>0,turns:turnsReady,brakes:brakesReady,handles:handlesReady,markers:markerSystem.available,wipers:!!sweepAction,nap:napReady&&motions.has('Nap_Room')},
     look(name){
       if(cabins.has(name))return setCabin(name);

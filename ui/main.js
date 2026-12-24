@@ -154,9 +154,14 @@ function resetSceneUI(){
   for(const btn of [...viewBtns,...swatchButtons])btn.disabled=true;
   focusStudio.refresh();
 }
-function unrecoverable(message){
-  studio=undefined;liveQuality=null;gpuBlocked=true;activeView=lastOutside='front';
-  resetSceneUI();stopTransfer();sc.removeAttribute('aria-busy');statusMessage(message);showQuality();
+function contextLost(saved){
+  const focused=document.activeElement,inside=stage.contains(focused)||consoleControls.contains(focused)||focusStudio.isOpen();
+  resume={viewer:saved,view:activeView,outside:lastOutside};
+  studio=undefined;liveQuality=null;gpuBlocked=false;activeView=lastOutside='front';
+  resetSceneUI();stopTransfer();sc.removeAttribute('aria-busy');
+  statusMessage('Графический контекст потерян. Пока показано фото; положение деталей сохранено. Можно продолжить 3D.',true);
+  loadLabel.textContent='Продолжить 3D';showQuality();
+  if(inside)mainButton.focus({preventScroll:true});
 }
 for(const btn of viewBtns)btn.addEventListener('click',()=>{
   if(!studio)return;tour.stop();const next=btn.dataset.view;
@@ -428,7 +433,7 @@ async function openStudio(focusOrigin=null){
           if(isMirrorPart(id)){syncMirrorButton(b);if(done)say(open?'Зеркала сложены':'Зеркала разложены');return;}
           if(done)say(b.dataset.label+(glass?(open?' стекло — приоткрыто':' стекло — поднято'):(open?' — открыто':' — закрыто')));
         }
-      },onLost:()=>unrecoverable('3D недоступно. Характеристики остаются ниже.')});
+      },onLost:contextLost});
     studio=v;liveQuality=choice;resume=null;
     state.hidden=true;poster.hidden=true;consoleControls.hidden=false;stage.classList.remove('has-static-shot');sc.tabIndex=0;sc.classList.add('ready');
     for(const b of swatchButtons)b.disabled=!studio.caps.paint;
@@ -447,9 +452,13 @@ async function openStudio(focusOrigin=null){
       statusMessage('Загрузка отменена. Можно выбрать детализацию и продолжить.',true);
       loadLabel.textContent=resume?'Продолжить 3D':'Загрузить 3D';
     }else{
-      console.warn('BOX 3D: runtime unavailable',e);gpuBlocked=e?.message==='webgl-unavailable';
-      statusMessage(gpuBlocked?'3D недоступно в этом браузере. Можно посмотреть фото и характеристики.':'Не получилось загрузить 3D. Повторите или выберите другую детализацию.',!gpuBlocked);
-      loadLabel.textContent='Повторить';
+      console.warn('BOX 3D: runtime unavailable',e);
+      // Distinguish an unsupported first visit from a temporarily lost GPU
+      // with a saved scene. No automatic retry or rapid context-creation loop.
+      const unavailable=e?.message==='webgl-unavailable';
+      gpuBlocked=unavailable&&!resume;
+      statusMessage(gpuBlocked?'3D недоступно в этом браузере. Можно посмотреть фото и характеристики.':resume?'3D пока недоступно. Положение сохранено; можно повторить или выбрать другую детализацию.':'Не получилось загрузить 3D. Повторите или выберите другую детализацию.',!gpuBlocked);
+      loadLabel.textContent=resume?'Продолжить 3D':'Повторить';
     }
   }finally{
     loading=false;loadingController=null;stopTransfer();sc.removeAttribute('aria-busy');showQuality();focusStudio.refresh();
