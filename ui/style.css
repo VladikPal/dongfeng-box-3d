@@ -276,3 +276,16 @@ html.studio-focus-open,html.studio-focus-open body{overflow:hidden;overscroll-be
   .poster.has-photo img{object-fit:cover}
   .focus-dialog .stage{min-height:0}
 }
+
+/* Keep paint choices tappable and fully readable in short landscape modal.
+   No horizontal scroll is needed in the narrow (240px) control pane. */
+@media(pointer:coarse){
+  #swatches .swatch{width:44px;height:44px;flex:0 0 44px}
+  #zoom button{width:44px;height:44px}
+}
+@media(orientation:landscape) and (max-height:510px) and (min-width:500px) and (max-width:680px){
+  .focus-dialog .body-console .colors{width:100%;min-width:0;grid-template-columns:minmax(0,1fr);column-gap:0;row-gap:4px}
+  .focus-dialog .body-console .colors .label{grid-column:1}
+  .focus-dialog .body-console .colors .swatches{max-width:100%;min-width:0;flex-wrap:wrap}
+  .focus-dialog .body-console #color-title{min-width:0;white-space:normal;overflow-wrap:anywhere}
+}

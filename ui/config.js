@@ -2,8 +2,8 @@
 export const model = Object.freeze({
   ready: true,
   quality: Object.freeze({
-    full: Object.freeze({label:'Полная', bytes:11006944, url:new URL('../media/dongfeng-box.glb', import.meta.url).href}),
-    mobile: Object.freeze({label:'Облегчённая', bytes:7550852, url:new URL('../media/dongfeng-box-mobile.glb', import.meta.url).href})
+    full: Object.freeze({label:'Полная', bytes:12486452, url:new URL('../media/dongfeng-box.glb', import.meta.url).href}),
+    mobile: Object.freeze({label:'Облегчённая', bytes:8893976, url:new URL('../media/dongfeng-box-mobile.glb', import.meta.url).href})
   }),
   poster: new URL('../media/dongfeng-box-studio.webp', import.meta.url).href,
   nose: '+Z',

@@ -9,7 +9,12 @@ const exactName=s=>(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const angles={front:[.65,.18,1.02],face:[0,.10,.87],side:[-Math.PI*.5,.09,1.04],rear:[Math.PI*.80,.17,1.28]};
 const lens=(value)=>Math.atan2(Math.sin(value),Math.cos(value));
 const ambientColor=0xc5d3e2;
-async function getModel(url,onProgress,signal){
+async function getModel(url,expectedBytes,onProgress,signal){
+  // Manifest sizes are decoded GLB bytes. Allow a small bounded transfer
+  // headroom for today's asset, never an unlimited or caller-chosen ceiling.
+  const maxModelBytes=13e6,headroom=65536;
+  if(!Number.isSafeInteger(expectedBytes)||expectedBytes<=0||expectedBytes>maxModelBytes)throw Error('model-budget');
+  const budget=Math.min(maxModelBytes,expectedBytes+headroom);
   // A slow but progressing connection is not a failure. Bound idle and total
   // duration separately; the explicit cancel is wired all the way to fetch.
   const abort=new AbortController();
@@ -28,7 +33,7 @@ async function getModel(url,onProgress,signal){
     const size=Number(response.headers.get('Content-Length'));
     const encoded=(response.headers.get('Content-Encoding')||'identity').toLowerCase()!=='identity';
     let totalBytes=!encoded&&Number.isSafeInteger(size)&&size>0?size:0;
-    if(size>12e6)throw Error('model-budget');
+    if(size>budget)throw Error('model-budget');
     onProgress('download',0,totalBytes);
     if(!response.body){
       // No observable chunk progress on this compatibility path. The total
@@ -36,7 +41,8 @@ async function getModel(url,onProgress,signal){
       clearStall();
       const bytes=await response.arrayBuffer();
       if(!bytes.byteLength)throw Error('model-empty');
-      if(bytes.byteLength>12e6)throw Error('model-budget');
+      if(bytes.byteLength>budget)throw Error('model-budget');
+      if(bytes.byteLength!==expectedBytes)throw Error('model-size');
       onProgress('download',bytes.byteLength,bytes.byteLength===totalBytes?totalBytes:0);
       return bytes;
     }
@@ -47,11 +53,12 @@ async function getModel(url,onProgress,signal){
       if(!value?.length)continue;
       armStall();
       total+=value.length;
-      if(total>12e6){await reader.cancel();throw Error('model-budget');}
+      if(total>budget){await reader.cancel();throw Error('model-budget');}
       chunks.push(value);
       if(total>totalBytes)totalBytes=0;
       onProgress('download',total,totalBytes);
     }
+    if(total!==expectedBytes)throw Error(total?'model-size':'model-empty');
     const result=new Uint8Array(total);let offset=0;
     for(const c of chunks){result.set(c,offset);offset+=c.length;}
     if(!result.length)throw Error('model-empty');
@@ -91,7 +98,8 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
   });
   let asset;
   try{
-    const bytes=await getModel(config.glb,onProgress,signal);
+    const expectedBytes=Object.values(config.quality||{}).find(q=>q.url===config.glb)?.bytes;
+    const bytes=await getModel(config.glb,expectedBytes,onProgress,signal);
     if(signal?.aborted)throw Error('model-cancelled');
     onProgress('prepare');
     asset=await new GLTFLoader(manager).parseAsync(bytes,new URL('./',config.glb).href);
@@ -305,7 +313,11 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
     const completed=[];
     for(const m of running){
       const gap=m.target-m.value;
-      const step=reduce.matches?Math.abs(gap):Math.min(Math.abs(gap),dt/m.duration);
+      // A stalled frame must not teleport a mirror through half its arc.
+      // Keep its authored curve and normal rate; only catch-up after a hitch
+      // is limited to 8.5% of the one-way clip per rendered step.
+      const maxStep=m.id==='Mirror_Fold' ? .085 : Infinity;
+      const step=reduce.matches?Math.abs(gap):Math.min(Math.abs(gap),dt/m.duration,maxStep);
       m.value+=Math.sign(gap)*step;
       if(Math.abs(m.target-m.value)<.0001){m.value=m.target;completed.push(m);}
       m.action.time=m.duration*m.value;
