@@ -7,9 +7,9 @@
   <meta name="description" content="Независимый проект о Dongfeng BOX: интерактивная 3D-модель, габариты и характеристики версии для Беларуси.">
   <title>Dongfeng BOX · Интерактивный обзор</title>
   <link rel="icon" href="./media/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./ui/style.css?v=0.9.59A">
+  <link rel="stylesheet" href="./ui/style.css?v=0.9.60A">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
-  <script type="module" src="./ui/main.js?v=0.9.59A"></script>
+  <script type="module" src="./ui/main.js?v=0.9.60A"></script>
 </head>
 <body>
 <a class="skip" href="#studio">К интерактивной модели</a>
@@ -99,9 +99,11 @@
       <div class="console body-console" hidden>
         <div class="view-tools" id="views" role="group" aria-label="Ракурс камеры">
           <button type="button" data-view="front" aria-pressed="true" disabled>¾ спереди</button>
-          <button type="button" data-view="face" aria-pressed="false" disabled>Фас</button>
-          <button type="button" data-view="side" aria-pressed="false" disabled>Сбоку</button>
-          <button type="button" data-view="rear" aria-pressed="false" disabled>Сзади</button>
+          <button type="button" data-view="face" aria-pressed="false" disabled>Спереди</button>
+          <button type="button" data-view="rear" aria-pressed="false" disabled>¾ сзади</button>
+          <button type="button" data-view="side-left" aria-pressed="false" disabled>Левый борт</button>
+          <button type="button" data-view="side" aria-pressed="false" disabled>Правый борт</button>
+          <button type="button" data-view="rear-face" aria-pressed="false" disabled>Сзади</button>
         </div>
         <div class="colors">
           <p class="label">Цвет кузова</p>
@@ -234,7 +236,7 @@
     </div>
   </section>
 </main>
-<footer class="site-bottom"><span>BOX<span class="dot">.</span></span><p>Версия 0.9.59A · Беларусь · Интерактивный 3D-обзор · Независимый проект. Не официальный сайт Dongfeng.</p><a href="#top">Наверх ↑</a></footer>
+<footer class="site-bottom"><span>BOX<span class="dot">.</span></span><p>Версия 0.9.60A · Беларусь · Интерактивный 3D-обзор · Независимый проект. Не официальный сайт Dongfeng.</p><a href="#top">Наверх ↑</a></footer>
 <dialog class="focus-dialog" id="focus-dialog" aria-label="Развёрнутый 3D-обзор Dongfeng BOX"></dialog>
 </body>
 </html>

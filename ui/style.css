@@ -303,3 +303,6 @@ html.studio-focus-open,html.studio-focus-open body{overflow:hidden;overscroll-be
  .focus-dialog .quality-row select{min-width:0;max-width:100%}
 }
 @media(max-width:375px),(orientation:landscape) and (max-height:510px) and (max-width:680px){.interior-views button{font-size:12px}}
+
+/* Two rows of three equally reachable exterior camera presets. */
+.body-console .view-tools,.focus-dialog .body-console .view-tools{grid-template-columns:repeat(3,minmax(0,1fr))}

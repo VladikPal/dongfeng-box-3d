@@ -6,7 +6,7 @@ import {createDetailMarkers} from './detail-markers.js';
 const tau=Math.PI*2;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const exactName=s=>(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-const angles={front:[.65,.18,1.02],face:[0,.10,.87],side:[-Math.PI*.5,.09,1.04],rear:[Math.PI*.80,.17,1.28]};
+const angles={front:[.65,.18,1.02],face:[0,.10,.87],side:[-Math.PI*.5,.09,1.04],rear:[Math.PI*.80,.17,1.28],'rear-face':[Math.PI,.10,.91],'side-left':[Math.PI*.5,.09,1.04]};
 const lens=(value)=>Math.atan2(Math.sin(value),Math.cos(value));
 const ambientColor=0xc5d3e2;
 async function getModel(url,expectedBytes,onProgress,signal){
@@ -360,6 +360,15 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
   const initialTriplet=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)?v:angles.front;
   let [yaw,pitch,distance]=initialTriplet(initial.camera);
   let [Y,P,D]=initialTriplet(initial.target||initial.camera);
+  // With a straight rear preset keep the raised hatch in frame as it moves.
+  // The user's manual orbit/zoom explicitly takes over from preset framing.
+  let rearFrame=initial.rearFrame===true;
+  const rearFit=()=>rearFrame?1+.38*(motions.get('Liftgate')?.value||0):1;
+  function releaseRearFrame(){
+    if(!rearFrame)return;
+    const fit=rearFit();distance=clamp(distance*fit,.74,1.68);D=clamp(D*fit,.74,1.68);rearFrame=false;
+  }
+
   let isVisible=true,raf=0,last=0,losing=false,safeTouch=initial.safeTouch===true,lightsTarget=initial.lightsTarget===1?1:0;
   let lightsCurrent=Number.isFinite(initial.lightsCurrent)?clamp(initial.lightsCurrent,0,1):lightsTarget;
   let brake=brakesReady&&initial.brake===true,pageActive=true;
@@ -433,7 +442,7 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
     const wipers=tickWipers(dt);
     const completed=poseParts(dt,wipers.changed);
     if(inCabin&&cabin){cam.position.copy(cabin.eye);cam.lookAt(cabin.aim);}
-    else {const rad=baseDist*distance;
+    else {const rad=baseDist*distance*rearFit();
       cam.position.set(rad*Math.sin(yaw)*Math.cos(pitch),centerCam.y+rad*Math.sin(pitch),rad*Math.cos(yaw)*Math.cos(pitch));cam.lookAt(centerCam);}
     renderer.render(scene,cam);
     for(const m of completed){running.delete(m);onPart(m.id,m.target===1,true);}
@@ -468,11 +477,11 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
     const dx=e.clientX-prev.x,dy=e.clientY-prev.y;points.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(points.size>1){
       const now=pinch();
-      if(safeTouch&&previousPinch>0&&now>0){D=clamp(D*previousPinch/now,.74,1.68);previousPinch=now;onMove();request();}
+      if(safeTouch&&previousPinch>0&&now>0){releaseRearFrame();D=clamp(D*previousPinch/now,.74,1.68);previousPinch=now;onMove();request();}
       return;
     }
     if(!dx&&!dy)return;
-    Y=(Y-dx*.009)%tau;
+    releaseRearFrame();Y=(Y-dx*.009)%tau;
     if(e.pointerType!=='touch'||safeTouch) P=clamp(P+dy*.006,.025,.60);
     onMove();request();
   });
@@ -484,7 +493,7 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
       ArrowLeft:()=>Y+=.19,ArrowRight:()=>Y-=.19,ArrowUp:()=>P=clamp(P+.07,.025,.60),ArrowDown:()=>P=clamp(P-.07,.025,.60),
       '+':()=>D=clamp(D-.15,.74,1.68),'=':()=>D=clamp(D-.15,.74,1.68),'-':()=>D=clamp(D+.15,.74,1.68),
     };
-    if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]();onMove();request();}
+    if(Object.hasOwn(actions,e.key)){e.preventDefault();releaseRearFrame();actions[e.key]();onMove();request();}
   });
   function dispose(abandonGPU=true){
     if(losing)return;
@@ -511,7 +520,7 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
     canvas.remove();renderer.renderLists.dispose();renderer.dispose();
     if(abandonGPU)renderer.forceContextLoss();
   }
-  function snapshot(){return {camera:[yaw,pitch,distance],target:[Y,P,D],inCabin,cabinMode,displayPower,safeTouch,lightsCurrent,lightsTarget,signalMode:signalClock.mode,brake,ambience,ambienceCurrent,markers,wiperMode,wiperProgress,napPrepared,locked,canLock:canLock(),lockStatus:lockStatus(),pendingDoorOpens:[...pendingDoorOpens],
+  function snapshot(){return {rearFrame,camera:[yaw,pitch,distance],target:[Y,P,D],inCabin,cabinMode,displayPower,safeTouch,lightsCurrent,lightsTarget,signalMode:signalClock.mode,brake,ambience,ambienceCurrent,markers,wiperMode,wiperProgress,napPrepared,locked,canLock:canLock(),lockStatus:lockStatus(),pendingDoorOpens:[...pendingDoorOpens],
       parts:Object.fromEntries([...motions].map(([id,m])=>[id,{value:m.value,target:m.target}]))};}
   // The lost context is abandoned; the poster is honest and retry is manual.
   // Save the logical phase before disposing, rather than reusing the old GPU.
@@ -529,13 +538,13 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
     look(name){
       if(cabins.has(name))return setCabin(name);
       if(!Object.hasOwn(angles,name))return false;
-      const leaving=inCabin;setCabin(null);[Y,P,D]=angles[name];
+      const leaving=inCabin;setCabin(null);rearFrame=name==='rear-face';[Y,P,D]=angles[name];
       if(leaving){yaw=Y;pitch=P;distance=D;}
       request();return true;
     },
     displays(on){if(!displayReady)return false;displayPower=on===true;displayFaces.visible=displayPower;request();return true;},
     leaveCabin(){return setCabin(null);},
-    zoom(step){if(!inCabin){D=clamp(D-step*.14,.74,1.68);request();}},
+    zoom(step){if(!inCabin){releaseRearFrame();D=clamp(D-step*.14,.74,1.68);request();}},
     paint(body,roof){
       for(const m of materialsBody)m.color?.set(body);
       for(const m of materialsRoof)m.color?.set(roof);

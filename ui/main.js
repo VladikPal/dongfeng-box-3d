@@ -1,4 +1,4 @@
-import {model} from './config.js?v=0.9.59A';
+import {model} from './config.js?v=0.9.60A';
 import {createTour} from './tour.js';
 import {bindFocusStudio} from './focus-studio.js';
 import {bindControlSections} from './control-sections.js';
@@ -170,7 +170,7 @@ function contextLost(saved){
 for(const btn of viewBtns)btn.addEventListener('click',()=>{
   if(!studio)return;tour.stop();const next=btn.dataset.view;
   if(interiorView(next)&&activeView===next){leaveCabin();return;}
-  if(studio.look(next)){selectView(next);say('Ракурс: '+btn.textContent);if(displayView(next))revealLightingStage({full:true});}
+  if(studio.look(next)){selectView(next);say('Ракурс: '+btn.textContent);if(displayView(next)||next==='rear-face'||next==='side-left')revealLightingStage({full:true});}
 });
 for(const btn of zoom.querySelectorAll('button'))btn.addEventListener('click',()=>{
   if(!studio)return;tour.pause();studio.zoom(Number(btn.dataset.zoom));say(btn.getAttribute('aria-label'));
@@ -419,7 +419,7 @@ async function openStudio(focusOrigin=null){
   const controller=new AbortController();loadingController=controller;
   loading=true;transfer('connect');sc.setAttribute('aria-busy','true');showQuality();
   try{
-    const {openViewer}=await import('./viewer.js?v=0.9.59A');
+    const {openViewer}=await import('./viewer.js?v=0.9.60A');
     const v=await openViewer({host:sc,stage,signal:controller.signal,config:{...model,glb:model.quality[choice].url},
       initial:{...saved?.viewer,paint:[body,roof]},onMove:()=>{tour.stop();selectView(null);},onProgress:transfer,onMarkers:renderMarkers,
       onWipers:mode=>{refreshWipers();say(mode==='idle'?'Дворники в парковке':mode==='inspect'?'Дворники подняты для статического осмотра':'Разовый взмах');},
