@@ -10,11 +10,10 @@ const angles={front:[.65,.18,1.02],face:[0,.10,.87],side:[-Math.PI*.5,.09,1.04],
 const lens=(value)=>Math.atan2(Math.sin(value),Math.cos(value));
 const ambientColor=0xc5d3e2;
 async function getModel(url,expectedBytes,onProgress,signal){
-  // Manifest sizes are decoded GLB bytes. Allow a small bounded transfer
-  // headroom for today's asset, never an unlimited or caller-chosen ceiling.
-  const maxModelBytes=13e6,headroom=65536;
+  // Selected manifest sizes describe decoded GLB bytes. This is the exact
+  // allocation and copy limit, never a transfer Content-Length (gzip may differ).
+  const maxModelBytes=13e6;
   if(!Number.isSafeInteger(expectedBytes)||expectedBytes<=0||expectedBytes>maxModelBytes)throw Error('model-budget');
-  const budget=Math.min(maxModelBytes,expectedBytes+headroom);
   // A slow but progressing connection is not a failure. Bound idle and total
   // duration separately; the explicit cancel is wired all the way to fetch.
   const abort=new AbortController();
@@ -32,36 +31,25 @@ async function getModel(url,expectedBytes,onProgress,signal){
     armStall();
     const size=Number(response.headers.get('Content-Length'));
     const encoded=(response.headers.get('Content-Encoding')||'identity').toLowerCase()!=='identity';
-    let totalBytes=!encoded&&Number.isSafeInteger(size)&&size>0?size:0;
-    if(size>budget)throw Error('model-budget');
-    onProgress('download',0,totalBytes);
-    if(!response.body){
-      // No observable chunk progress on this compatibility path. The total
-      // deadline and explicit cancellation still bound the download.
-      clearStall();
-      const bytes=await response.arrayBuffer();
-      if(!bytes.byteLength)throw Error('model-empty');
-      if(bytes.byteLength>budget)throw Error('model-budget');
-      if(bytes.byteLength!==expectedBytes)throw Error('model-size');
-      onProgress('download',bytes.byteLength,bytes.byteLength===totalBytes?totalBytes:0);
-      return bytes;
-    }
-    const reader=response.body.getReader(),chunks=[];let total=0;
+    // An identity header can reject an obviously oversized response early.
+    // Compressed lengths are not decoded totals and can even be larger.
+    if(!encoded&&Number.isSafeInteger(size)&&size>expectedBytes)throw Error('model-budget');
+    onProgress('download',0,expectedBytes);
+    // A non-streaming response cannot be bounded while it downloads. Fail
+    // closed into the existing poster/retry rather than arrayBuffer() on it.
+    if(!response.body||typeof response.body.getReader!=='function')throw Error('model-stream');
+    const reader=response.body.getReader();
+    const result=new Uint8Array(expectedBytes);let offset=0;
     while(true){
       const {done,value}=await reader.read();
       if(done)break;
       if(!value?.length)continue;
       armStall();
-      total+=value.length;
-      if(total>budget){await reader.cancel();throw Error('model-budget');}
-      chunks.push(value);
-      if(total>totalBytes)totalBytes=0;
-      onProgress('download',total,totalBytes);
+      if(value.length>expectedBytes-offset){await reader.cancel();throw Error('model-budget');}
+      result.set(value,offset);offset+=value.length;
+      onProgress('download',offset,expectedBytes);
     }
-    if(total!==expectedBytes)throw Error(total?'model-size':'model-empty');
-    const result=new Uint8Array(total);let offset=0;
-    for(const c of chunks){result.set(c,offset);offset+=c.length;}
-    if(!result.length)throw Error('model-empty');
+    if(offset!==expectedBytes)throw Error(offset?'model-size':'model-empty');
     return result.buffer;
   }finally{
     clearStall();clearTimeout(deadline);
@@ -313,10 +301,11 @@ export async function openViewer({host,stage,config,initial={},onMove,onProgress
     const completed=[];
     for(const m of running){
       const gap=m.target-m.value;
-      // A stalled frame must not teleport a mirror through half its arc.
-      // Keep its authored curve and normal rate; only catch-up after a hitch
-      // is limited to 8.5% of the one-way clip per rendered step.
-      const maxStep=m.id==='Mirror_Fold' ? .085 : Infinity;
+      // A stalled frame must not teleport a mirror or a manually operated
+      // window through half its path. Keep the authored curve and normal rate;
+      // only catch-up after a hitch is limited to 8.5% per rendered step.
+      // Door_* still owns its independent automatic glass-index movement.
+      const maxStep=(m.id==='Mirror_Fold'||m.id.startsWith('Window_')) ? .085 : Infinity;
       const step=reduce.matches?Math.abs(gap):Math.min(Math.abs(gap),dt/m.duration,maxStep);
       m.value+=Math.sign(gap)*step;
       if(Math.abs(m.target-m.value)<.0001){m.value=m.target;completed.push(m);}
