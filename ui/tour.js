@@ -1,8 +1,8 @@
 /* Optional four-view introduction. Does not edit the user's car configuration. */
 const steps=[
   {id:'front',name:'Стиль кузова',description:'Пропорции кузова и контрастная крыша.'},
-  {id:'face',name:'Световой контур',description:'Сравните ДХО и фары кнопкой «Свет».'},
-  {id:'rear',name:'Вид сзади',description:'Откройте багажник в меню «Детали».'},
+  {id:'face',name:'Световой контур',description:'Сравните ДХО и фары на вкладке «Свет».'},
+  {id:'rear',name:'Вид сзади',description:'Откройте багажник на вкладке «Кузов».'},
   {id:'cabin',name:'Внутри BOX',description:'Посмотрите на переднюю панель и кресла.'}
 ];
 const dwell=9000;

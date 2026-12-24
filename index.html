@@ -27,16 +27,29 @@
       <p class="index"><span class="rule"></span> Dongfeng / MY2026</p>
       <h1 id="model-name">BOX<span>.</span></h1>
       <p class="hero-claim">Городской<br> электрохэтчбек</p>
-      <p class="lead">Четыре метра в длину и 2,66 метра между осями. Рассмотрите кузов со всех сторон и сравните параметры белорусской версии.</p>
+      <p class="lead">Независимый интерактивный обзор белорусской версии.</p>
       <a class="jump" href="#studio">Открыть 3D-обзор <span aria-hidden="true">↘</span></a>
     </div>
     <div class="experience" id="studio" aria-label="Интерактивный обзор Dongfeng BOX">
-      <div class="stage" id="stage">
-        <div class="stage-caption" aria-hidden="true"><span>STUDIO<span class="dot">.</span> 01</span><span>BOX / EXTERIOR</span></div>
+      <div class="stage has-static-shot" id="stage">
+        <div class="stage-caption" aria-hidden="true"><span>STUDIO<span class="dot">.</span> 01</span><span id="stage-context">BOX / EXTERIOR</span></div>
+        <button class="detail-toggle" type="button" id="detail-toggle" aria-label="Показать метки деталей" aria-pressed="false" hidden><span aria-hidden="true">⊙</span> Метки деталей</button>
+        <div id="detail-points" class="detail-points" role="group" aria-label="Видимые метки деталей" hidden>
+          <button type="button" data-marker="door-left" aria-label="Перейти к управлению передней левой дверью" hidden><span class="pin-dot" aria-hidden="true"></span><span>Дверь</span></button>
+          <button type="button" data-marker="door-right" aria-label="Перейти к управлению передней правой дверью" hidden><span class="pin-dot" aria-hidden="true"></span><span>Дверь</span></button>
+          <button type="button" data-marker="mirror-left" aria-label="Перейти к управлению зеркалами" hidden><span class="pin-dot" aria-hidden="true"></span><span>Зеркало</span></button>
+          <button type="button" data-marker="mirror-right" aria-label="Перейти к управлению зеркалами" hidden><span class="pin-dot" aria-hidden="true"></span><span>Зеркало</span></button>
+          <button type="button" data-marker="charge" aria-label="Перейти к управлению зарядным лючком" hidden><span class="pin-dot" aria-hidden="true"></span><span>Лючок</span></button>
+        </div>
+        <button class="studio-expand" type="button" id="studio-expand" aria-expanded="false" aria-controls="focus-dialog" aria-label="Развернуть 3D-обзор" hidden>
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path class="expand-icon" d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/><path class="collapse-icon" d="m3 3 5 5m0-5v5H3m14-5-5 5m0-5v5h5m0 9-5-5m0 5v-5h5M3 17l5-5m0 5v-5H3"/></svg>
+          <span>Развернуть</span>
+        </button>
         <div class="stage-letters" aria-hidden="true">BOX</div>
-        <div id="scene" role="region" tabindex="-1" aria-label="Трёхмерный вид автомобиля. Стрелки поворачивают, плюс и минус приближают."></div>
-        <div class="poster" id="poster" aria-hidden="true">
+        <div id="scene" role="region" tabindex="-1" aria-label="Трёхмерный вид автомобиля"></div>
+        <div class="poster has-photo" id="poster">
           <img class="draft" width="700" height="280" src="./media/profile.svg" alt="">
+          <img class="studio-poster" width="960" height="616" src="./media/dongfeng-box-studio.webp" fetchpriority="high" decoding="async" alt="Серебристый Dongfeng BOX, вид спереди и сбоку">
         </div>
         <p class="stage-note" id="gesture" hidden>Поверните модель мышью или пальцем</p>
         <div class="zoom cabin-return" id="cabin-return" hidden><button type="button">Снаружи</button></div>
@@ -45,11 +58,13 @@
           <button type="button" data-zoom="1" aria-label="Приблизить">+</button>
         </div>
       </div>
+      <div class="studio-controls">
       <div class="view-state" id="view-state">
-        <p id="view-status" role="status">Схема кузова</p>
+        <p id="view-status" role="status">Вид автомобиля</p>
         <button type="button" id="load" aria-describedby="view-status" hidden>
           <span id="load-label">Загрузить 3D</span><span id="load-size" aria-hidden="true"></span>
         </button>
+        <button type="button" id="cancel-load" aria-label="Отменить загрузку 3D" hidden>Отмена</button>
         <div class="download-meter" id="download-meter" hidden>
           <progress id="download-progress" aria-labelledby="view-status" max="100"></progress>
           <span id="download-text" aria-hidden="true"></span>
@@ -74,20 +89,106 @@
           </div>
         </div>
       </section>
-      <div class="console" hidden>
-        <div class="colors">
-          <p class="label">Цвет кузова</p>
-          <div class="swatches" id="swatches" role="group" aria-label="Цвет кузова"></div>
-          <span id="color-title">Холодный серебристый</span>
+      <div id="control-groups" hidden>
+        <div class="control-tabs" id="control-tabs" role="tablist" aria-label="Управление автомобилем">
+          <button type="button" id="tab-body" role="tab" aria-selected="true" aria-controls="panel-body" tabindex="0">Кузов</button>
+          <button type="button" id="tab-interior" role="tab" aria-selected="false" aria-controls="panel-interior" tabindex="-1">Салон</button>
+          <button type="button" id="tab-light" role="tab" aria-selected="false" aria-controls="panel-light" tabindex="-1">Свет</button>
         </div>
+        <section id="panel-body" role="tabpanel" aria-labelledby="tab-body">
+      <div class="console body-console" hidden>
         <div class="view-tools" id="views" role="group" aria-label="Ракурс камеры">
           <button type="button" data-view="front" aria-pressed="true" disabled>¾ спереди</button>
           <button type="button" data-view="face" aria-pressed="false" disabled>Фас</button>
           <button type="button" data-view="side" aria-pressed="false" disabled>Сбоку</button>
           <button type="button" data-view="rear" aria-pressed="false" disabled>Сзади</button>
+        </div>
+        <div class="colors">
+          <p class="label">Цвет кузова</p>
+          <div class="swatches" id="swatches" role="group" aria-label="Цвет кузова"></div>
+          <span id="color-title">Холодный серебристый</span>
+        </div>
+      </div>
+      <div id="actions" class="details-controls" hidden>
+        <span class="label">Двери и детали</span>
+        <div id="parts" role="group" aria-label="Открываемые элементы"></div>
+        <button type="button" id="touch-mode" aria-pressed="false" hidden>Режим жестов</button>
+        <p class="mirror-note" id="mirror-note" hidden>Складывание зеркал показано для комплектации Smart. <a href="https://dongfeng.by/box/">Dongfeng Беларусь</a>.</p>
+      </div>
+      <section id="lock-controls" class="lock-controls" aria-label="Ручки дверей" hidden>
+        <div class="lock-row">
+          <div class="lock-title"><span class="label">Ручки дверей</span><span id="lock-state">Утоплены</span></div>
+          <button type="button" id="lock-toggle" aria-label="Разблокировать ручки" aria-describedby="lock-note" aria-pressed="false">Разблокировать</button>
+        </div>
+        <p class="lock-note" id="lock-note">Условная блокировка модели: откройте ручки, затем двери. <a href="https://dongfeng.by/box/">Dongfeng Беларусь</a>.</p>
+      </section>
+      <section class="charge-controls" id="charge-controls" aria-label="Зарядный лючок" hidden>
+        <div class="charge-row">
+          <div class="charge-title"><span class="label">Зарядный лючок</span><span id="charge-state">Закрыт</span></div>
+          <button type="button" id="charge-toggle" data-part="ChargePort" aria-pressed="false" aria-label="Открыть зарядный лючок">Открыть <span aria-hidden="true">↗</span></button>
+        </div>
+        <p class="charge-note" id="charge-note" hidden>CCS Combo 2: верхняя часть Type 2 (переменный ток), нижняя пара контактов для постоянного тока. Показ без защитных колпачков; зарядка не симулируется. <a href="https://dongfeng.by/box/">Европейская версия · Dongfeng Беларусь</a>.</p>
+      </section>
+      <section id="wiper-controls" class="wiper-controls" aria-label="Дворники" hidden>
+        <div class="wiper-row">
+          <div class="wiper-title"><span class="label">Дворники</span><span id="wiper-state">В парковке</span></div>
+          <button type="button" id="wiper-action" aria-label="Разовый взмах дворников" aria-describedby="wiper-note">Разовый взмах</button>
+        </div>
+        <p class="wiper-note" id="wiper-note">Один демонстрационный взмах; удобнее смотреть в ракурсе «Фас».</p>
+      </section>
+        </section>
+        <section id="panel-interior" role="tabpanel" aria-labelledby="tab-interior" hidden>
+        <div class="view-tools interior-views" role="group" aria-label="Ракурс салона">
           <button type="button" data-view="cabin" aria-pressed="false" aria-controls="scene" hidden disabled>Салон</button>
           <button type="button" data-view="rear-seats" aria-pressed="false" aria-controls="scene" hidden disabled>Задний ряд</button>
+          <button type="button" data-view="drawer" aria-pressed="false" aria-controls="scene" hidden disabled>Ящик</button>
+          <button type="button" data-view="lounge" aria-pressed="false" aria-controls="scene" hidden disabled>Лаунж</button>
         </div>
+      <section id="drawer-controls" class="drawer-controls" aria-label="Выдвижной ящик" hidden>
+        <div class="drawer-row">
+          <div class="drawer-title"><span class="label">Выдвижной ящик</span><span id="drawer-state">Закрыт</span></div>
+          <button type="button" id="drawer-toggle" aria-label="Выдвинуть ящик" aria-pressed="false" aria-describedby="drawer-note">Выдвинуть</button>
+        </div>
+        <p class="drawer-note" id="drawer-note">Пассажирская полка в передней панели. <a href="https://dongfeng.by/box/">Dongfeng Беларусь</a>. Ход модели демонстрационный.</p>
+      </section>
+      <section id="nap-controls" class="nap-controls" aria-label="Режим отдыха" hidden>
+        <div class="nap-heading"><span class="label">Режим отдыха</span><span id="nap-state">Обычная посадка</span></div>
+        <p id="nap-prep-note" class="nap-note">Подготовка показа: подголовники считаются предварительно снятыми вручную. Автоматическое снятие не имитируется.</p>
+        <div class="nap-actions">
+          <button type="button" id="nap-prep" aria-pressed="false" aria-label="Подтвердить снятые вручную подголовники в демонстрации" aria-describedby="nap-prep-note">Сняты вручную (демо)</button>
+          <button type="button" id="nap-toggle" aria-pressed="false" aria-label="Разложить спинки" disabled>Разложить спинки</button>
+        </div>
+        <p id="nap-prep-state" class="nap-note">Подголовники установлены. Перед раскладыванием подтвердите подготовку показа.</p>
+        <p class="nap-note">Функция Mobile Nap Room описана <a href="https://dongfeng.by/box/">Dongfeng Беларусь</a>. Это визуализация, не заводской алгоритм и не инструкция по эксплуатации.</p>
+      </section>
+      <details id="windows" class="window-controls" hidden open>
+        <summary><span>Стёкла</span><span id="window-count" aria-hidden="true">0 из 4 приоткрыто</span></summary>
+        <div id="window-list" role="group" aria-label="Ручные стеклоподъёмники" aria-describedby="window-note"></div>
+        <p id="window-note">Демонстрационный неполный ход. При открытии двери стекло немного опускается автоматически.</p>
+      </details>
+        </section>
+        <section id="panel-light" role="tabpanel" aria-labelledby="tab-light" hidden>
+      <section id="lighting" class="lighting-controls" aria-label="Освещение" hidden>
+        <div class="lighting-heading"><span class="label">Освещение</span><span id="signal-status">Демонстрация</span></div>
+        <div class="ambience-row">
+          <span class="ambience-label">Среда</span>
+          <div class="ambience-choice" role="group" aria-label="Световая среда">
+            <button type="button" data-ambience="studio" aria-pressed="true">Студия</button>
+            <button type="button" data-ambience="dusk" aria-pressed="false">Сумерки</button>
+          </div>
+        </div>
+        <div class="lighting-buttons">
+          <button type="button" data-light aria-pressed="false">Фары и габариты</button>
+          <div class="turn-buttons" role="group" aria-label="Указатели поворота" hidden>
+            <button type="button" data-signal="left" aria-label="Левый поворотник" aria-pressed="false"><span aria-hidden="true">←</span> Лево</button>
+            <button type="button" data-signal="right" aria-label="Правый поворотник" aria-pressed="false">Право <span aria-hidden="true">→</span></button>
+            <button type="button" data-signal="hazard" aria-label="Аварийная сигнализация" aria-pressed="false">△ Аварийка</button>
+          </div>
+          <button type="button" id="brake-light" aria-label="Стоп-сигналы" aria-pressed="false" hidden>Стоп</button>
+        </div>
+        <p id="lighting-note">Режимы включаются вручную, это визуальная демонстрация.</p>
+      </section>
+        </section>
       </div>
       <div class="quality-row" hidden>
         <label for="quality-choice" class="label">Детализация</label>
@@ -95,29 +196,20 @@
         <span id="quality-note"></span>
       </div>
       <p class="sr" id="interaction-status" aria-live="polite"></p>
-      <div id="actions" class="details-controls" hidden>
-        <span class="label">Детали</span>
-        <div id="parts" role="group" aria-label="Открываемые элементы"></div>
-        <button type="button" id="touch-mode" aria-pressed="false" hidden>Режим жестов</button>
-      </div>
-      <details id="windows" class="window-controls" hidden>
-        <summary><span>Стёкла</span><span id="window-count" aria-hidden="true">0 из 4 приоткрыто</span></summary>
-        <div id="window-list" role="group" aria-label="Ручные стеклоподъёмники" aria-describedby="window-note"></div>
-        <p id="window-note">Демонстрационный неполный ход. При открытии двери стекло немного опускается автоматически.</p>
-      </details>
       <noscript><p class="noscript">Для интерактивного 3D нужен JavaScript. Характеристики ниже доступны без него.</p></noscript>
+      </div>
     </div>
   </section>
   <section class="metrics" aria-label="Основные характеристики">
     <div><strong>4,03<span> м</span></strong><span>Длина кузова</span></div>
     <div><strong>2,66<span> м</span></strong><span>Колёсная база</span></div>
     <div><strong>95<span> л. с.</span></strong><span>Мощность</span></div>
-    <div><strong><small>до</small> 430<span> км</span></strong><span>Запас хода, CLTC</span></div>
+    <div><strong><small>до</small> 430<span> км</span></strong><span>Заявленный запас хода</span></div>
   </section>
   <section class="spec-block" id="specs" aria-labelledby="spec-title">
     <div class="spec-heading">
       <p class="index"><span class="rule"></span> Технические данные</p>
-      <h2 id="spec-title">Размеры<br>и характеристики</h2>
+      <h2 id="spec-title">Размеры и<br> параметры</h2>
       <p>Белорусская версия Dongfeng BOX MY2026. Показатели разных рынков и циклов измерения не сопоставляются напрямую.</p>
     </div>
     <div class="spec-data">
@@ -129,12 +221,13 @@
         <div><dt>Длина × ширина × высота</dt><dd>4 030 × 1 810 × 1 570 мм</dd></div>
         <div><dt>Мощность / крутящий момент</dt><dd>95 л. с. / 160 Н·м</dd></div>
         <div><dt>Максимальная скорость</dt><dd>140 км/ч</dd></div>
-        <div><dt>Паспортный запас хода</dt><dd>330 или 430 км · CLTC</dd></div>
+        <div><dt>Заявленный запас хода</dt><dd>330 или 430 км</dd></div>
       </dl>
-      <p class="fine">CLTC — лабораторный цикл. Реальный пробег зависит от условий и эксплуатации. Цвета в просмотрщике демонстрационные, не каталог дилера. <a href="https://nev.by/newsbel/dongfeng-box-poluchil-sushhestvennoe-uluchshenie-komplektaczij-i-stal-dostupen-v-novom-eksklyuzivnom-czvete/">Данные MY2026</a> · <a href="https://dongfeng.by/box/">Dongfeng Беларусь</a>.</p>
+      <p class="fine">В сообщении MY2026 запас хода указан по CLTC; в карточке Dongfeng Беларусь встречаются CLTC и NEDC. Это заявленные лабораторные значения, реальный пробег зависит от условий. Цвета в просмотрщике демонстрационные, не каталог дилера. <a href="https://nev.by/newsbel/dongfeng-box-poluchil-sushhestvennoe-uluchshenie-komplektaczij-i-stal-dostupen-v-novom-eksklyuzivnom-czvete/">Данные MY2026</a> · <a href="https://dongfeng.by/box/">Dongfeng Беларусь</a>.</p>
     </div>
   </section>
 </main>
-<footer class="site-bottom"><span>BOX<span class="dot">.</span></span><p>Версия 0.9.16 · Беларусь · Интерактивный 3D-обзор · Независимый проект. Не официальный сайт Dongfeng.</p><a href="#top">Наверх ↑</a></footer>
+<footer class="site-bottom"><span>BOX<span class="dot">.</span></span><p>Версия 0.9.34D (preview) · Беларусь · Интерактивный 3D-обзор · Независимый проект. Не официальный сайт Dongfeng.</p><a href="#top">Наверх ↑</a></footer>
+<dialog class="focus-dialog" id="focus-dialog" aria-label="Развёрнутый 3D-обзор Dongfeng BOX"></dialog>
 </body>
 </html>
